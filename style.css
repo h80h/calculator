@@ -149,6 +149,7 @@ button svg {
   font-size: 18px;
 }
 
-#outer-btns-container #all-clear {
+#outer-btns-container #all-clear,
+#outer-btns-container #delete {
   font-size: 16px;
 }

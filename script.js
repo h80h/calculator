@@ -18,6 +18,7 @@ function startCalculator() {
   const allClear = document.querySelector("#all-clear");
   const negation = document.querySelector("#negation");
   const percent = document.querySelector("#percent");
+  const backspace = operandsContainer.querySelector("#backspace");
 
   // Declare numOne, operator, numTwo and lastResult which is target output
   // that can determine whether to start a complete new operation and can be reused as numOne
@@ -29,6 +30,19 @@ function startCalculator() {
   let isLastResultAnError = false;
   let btn;
   let btnText;
+
+  function switchToAllClear() {
+    backspace.parentNode.classList.add("hidden");
+    allClear.parentNode.classList.remove("hidden");
+    numOne = "0";
+    console.log("switch to allClear");
+  }
+
+  function switchToBackspace() {
+    allClear.parentNode.classList.add("hidden");
+    backspace.parentNode.classList.remove("hidden");
+    console.log("switch to backspace");
+  }
 
   function Operand(name, value) {
     this.name = name;
@@ -43,19 +57,34 @@ function startCalculator() {
           return;
         } else if (btnText === ".") {
           this.value = "0.";
-        } else {
-          this.value = btnText;
-        }
-      } else {
-        this.value += btnText;
-      }
+        } else this.value = btnText;
+      } else this.value += btnText;
     };
-    
+
     this.define = function () {
       if (!this.value.includes(".") || btnText !== ".") {
-        // Operand can be negated and added percent sign while being defined
-        // this part decide the raw value before attaching percent sign and parentheses for negative
-        if (btn === negation) {
+        // User can undo under some limit
+        if (btn === backspace) {
+          if (this.displayedValue.at(-1) === ")") {
+            this.displayedValue = this.displayedValue.slice(2, -1);
+            this.value = this.value.slice(1);
+          } else if (this.hasPercent) {
+            this.displayedValue = this.displayedValue.slice(0, -1);
+            this.hasPercent--;
+            if (this.name === "numOne" && this.value === "0")
+              switchToAllClear();
+          } else {
+            if (this.delete() === false) {
+              this.value = this.value.slice(0, -1);
+              this.displayedValue = this.value;
+              if (this.name === "numTwo" && this.displayedValue === "") {
+                realTimeDisplayObj.addHidden("numTwo");
+              }
+            }
+          }
+          // Operand can be negated and added percent sign while being defined
+          // this part decide the raw value before attaching percent sign and parentheses for negative
+        } else if (btn === negation) {
           // this case explains why not to set "0" as numTwo's default value
           if (this.value && this.value !== "0") {
             if (this.value[0] !== "-") {
@@ -79,17 +108,21 @@ function startCalculator() {
         }
 
         // this part decide the final look to display
-        if (this.value[0] === "-") {
-          this.displayedValue = `(${this.value})`;
-        } else {
-          this.displayedValue = this.value;
+        if (btn !== backspace) {
+          if (this.value[0] === "-") {
+            this.displayedValue = `(${this.value})`;
+          } else {
+            this.displayedValue = this.value;
+          }
+
+          if (this.hasPercent) {
+            this.displayedValue = `${this.displayedValue}${"%".repeat(this.hasPercent)}`;
+          }
         }
+
         console.log(
           `set ${this.name} to ${this.displayedValue} (${this.hasPercent} * %)`,
         );
-        if (this.hasPercent) {
-          this.displayedValue = `${this.displayedValue}${"%".repeat(this.hasPercent)}`;
-        }
         realTimeDisplayObj.setText(this.name, this.displayedValue);
       }
     };
@@ -101,7 +134,7 @@ function startCalculator() {
     };
   }
 
-  // Declare operand obj for numOne & numTwo 
+  // Declare operand obj for numOne & numTwo
   // to edit the value and how it looks on display for each user interaction
   const numOneObj = new Operand("numOne", numOne);
   const numTwoObj = new Operand("numTwo", numTwo);
@@ -117,6 +150,44 @@ function startCalculator() {
         this.value += btnText;
       }
     } else numTwoObj.concatDigitBase();
+  };
+
+  numOneObj.delete = function () {
+    function truncateENotation(operand, indexOfE) {
+      operand.value = operand.value.slice(0, indexOfE);
+      operand.displayedValue = operand.value;
+    }
+    if (
+      this.value.length === 1 ||
+      this.value == "0." ||
+      (this.value[0] === "-" && this.value.length === 2)
+    ) {
+      this.value = "0";
+      this.displayedValue = "0";
+      switchToAllClear();
+    } else if (this.value.at(-2) === "e") {
+      truncateENotation(this, -2);
+    } else if (this.value.slice(-3, -1) === "e-") {
+      truncateENotation(this, -3);
+    } else {
+      return false;
+    }
+  };
+
+  numTwoObj.delete = function () {
+    if (this.value === "") {
+      operator = "";
+      realTimeDisplayObj.setText("operator", "");
+      realTimeDisplayObj.addHidden("operator");
+      if (historyDisplayObj.numOne.textContent) {
+        historyDisplayObj.clearAllDisplay();
+      }
+      if (numOneObj.value === "0" && numOneObj.value.length === 1) {
+        switchToAllClear();
+      }
+    } else {
+      return false;
+    }
   };
 
   function Display(part) {
@@ -143,9 +214,19 @@ function startCalculator() {
     console.log(`remove hidden from ${part}`);
   };
 
+  realTimeDisplayObj.addHidden = function (part) {
+    this[part].classList.add("hidden");
+    console.log(`add hidden to ${part}`);
+  };
+
   realTimeDisplayObj.hideDisplay = function () {
-    this.operator.classList.add("hidden");
-    this.numTwo.classList.add("hidden");
+    this.addHidden("operator");
+    this.addHidden("bumTwo");
+  };
+
+  realTimeDisplayObj.clearAndHideDisplay = function () {
+    this.clearDisplay();
+    this.hideDisplay();
   };
 
   historyDisplayObj.updateDisplay = function () {
@@ -161,6 +242,7 @@ function startCalculator() {
     this.setText("numOne", "");
   };
 
+  // Convert percent sign to get computable numbers as final operands
   function setFinalOperands() {
     console.log(`numOne: ${numOne}`);
     console.log(`numOneObj.value: ${numOneObj.value}`);
@@ -172,7 +254,7 @@ function startCalculator() {
         numOne /= 100 ** numOneObj.hasPercent;
       }
     }
-    
+
     if (numTwo === 0 || numTwo === "0") return;
     else {
       numTwo = numTwoObj.value;
@@ -193,12 +275,13 @@ function startCalculator() {
             : operator === "÷"
               ? divide
               : undefined;
-
+    // Display "Error" when user try to divide a num by 0
     if (operation === divide && numTwo == 0) {
       isLastResultAnError = true;
+      switchToAllClear();
       return "Error";
     }
-    
+
     const result = operation(numOne, numTwo);
     const resultStr = String(result);
     console.log(`result: ${result}`);
@@ -245,11 +328,22 @@ function startCalculator() {
     return String(output);
   }
 
+  function operateAndUpdateHistory() {
+    setFinalOperands();
+    lastResult = operate(numOne, numTwo, operator);
+    historyDisplayObj.updateDisplay();
+  }
+
   function resetLastResultAndNumTwo() {
     lastResult = "";
     numTwo = "";
     numTwoObj.reset();
     realTimeDisplayObj.setText("numTwo", "");
+  }
+
+  function resetLastResultAndNumTwoThenClearHistory() {
+    resetLastResultAndNumTwo();
+    historyDisplayObj.clearAllDisplay();
   }
 
   function setLastResultAsNumOne() {
@@ -260,13 +354,11 @@ function startCalculator() {
   function resetAllVariables() {
     numOne = "0";
     operator = "";
-    resetLastResultAndNumTwo();
+    resetLastResultAndNumTwoThenClearHistory();
     isLastResultAnError = false;
     numOneObj.reset();
     numOneObj.value = "0";
-    historyDisplayObj.clearAllDisplay();
-    realTimeDisplayObj.clearDisplay();
-    realTimeDisplayObj.hideDisplay();
+    realTimeDisplayObj.clearAndHideDisplay();
     realTimeDisplayObj.setText("numOne", "0");
     console.log("reset!");
   }
@@ -280,8 +372,9 @@ function startCalculator() {
       e.target.classList[0] === "btns-container" ||
       e.target === allClear ||
       isLastResultAnError
-    )
+    ) {
       return;
+    }
 
     btn = e.target;
     btnText = btn.textContent;
@@ -294,10 +387,11 @@ function startCalculator() {
     if (lastResult) {
       if (btn !== negation && btn !== percent) {
         resetAllVariables();
+        if (btnText !== "0") switchToBackspace();
       } else {
+        numOne = "0";
         operator = "";
-        resetLastResultAndNumTwo();
-        historyDisplayObj.clearAllDisplay();
+        resetLastResultAndNumTwoThenClearHistory();
       }
     }
 
@@ -305,6 +399,9 @@ function startCalculator() {
     // numTwo can be defined before a new triggered operating
     if (!operator) {
       numOneObj.define();
+      if (numOneObj.value !== "0" || numOneObj.displayedValue === "0%") {
+        switchToBackspace();
+      }
     } else {
       numTwoObj.define();
       if (numTwoObj.value) {
@@ -330,35 +427,37 @@ function startCalculator() {
       // start a new operation with lastResult as numOne
       // and reset the lastResult, numTwo
       // and Reassign operator according to the clicked .operator
-      resetLastResultAndNumTwo();
       operator = btnText;
-      historyDisplayObj.clearAllDisplay();
+      resetLastResultAndNumTwoThenClearHistory();
+      switchToBackspace();
     } else if (!numTwoObj.value) {
       // this case also explains why not to set "0" as numTwo's default value
-      // operator should be alterable before user enters numTwo
+      // operator should be alterable before user enters numTwo even without backspace button
+      if (!operator) switchToBackspace();
       operator = btnText;
       console.log(`numOne: ${numOne}`);
       console.log(`numOneObj.value: ${numOneObj.value}`);
     } else {
       // Auto operate if user enters extra operator when numTwo exists
       const nextOperator = btnText;
-      setFinalOperands();
-      lastResult = operate(numOne, numTwo, operator);
+      operateAndUpdateHistory();
       console.log(
         "triggered by extra operator:\n" + `${numOne} ${operator} ${numTwo}`,
       );
-      historyDisplayObj.updateDisplay();
+
       if (isLastResultAnError) {
-        realTimeDisplayObj.hideDisplay();
+        realTimeDisplayObj.clearAndHideDisplay();
         realTimeDisplayObj.setText("numOne", "Error");
         return;
       } else {
         // start a new operation with lastResult as numOne, nextOperator as operator
         setLastResultAsNumOne();
         operator = nextOperator;
+        // no history clearing
         resetLastResultAndNumTwo();
-        realTimeDisplayObj.numTwo.classList.add("hidden");
+        realTimeDisplayObj.addHidden("numTwo");
         realTimeDisplayObj.setText("numOne", numOne);
+        switchToBackspace();
       }
     }
     realTimeDisplayObj.setText("operator", operator);
@@ -372,17 +471,16 @@ function startCalculator() {
     // and it starts to exist, then operator absolutely exists
     // if operator exists, then numOne absolutely exists
     if (!numTwoObj.value || isLastResultAnError) return;
-    realTimeDisplayObj.hideDisplay();
-    setFinalOperands();
-    lastResult = operate(numOne, numTwo, operator);
+    operateAndUpdateHistory();
     console.log("triggered by user:\n" + `${numOne} ${operator} ${numTwo}`);
-    historyDisplayObj.updateDisplay();
+    realTimeDisplayObj.hideDisplay();
     realTimeDisplayObj.setText("numOne", lastResult);
     // start a new operation with lastResult as numOne
     setLastResultAsNumOne();
+    switchToAllClear();
   });
 
-  // Make the whole calculator reset
+  //Let user manually reset whole calculator
   allClear.addEventListener("click", () => {
     resetAllVariables();
     console.log("Restart from 0");
@@ -390,7 +488,3 @@ function startCalculator() {
 }
 
 startCalculator();
-
-// Extra credit
-// Add keyboard support!
-
