@@ -243,15 +243,15 @@ function startCalculator() {
 
   // Convert percent sign to get computable numbers as final operands
   function setFinalOperands() {
-    console.log(`numOne: ${numOne}`);
-    console.log(`numOneObj.value: ${numOneObj.value}`);
     console.log(`numTwo: ${numTwo}`);
     console.log(`numTwoObj.value: ${numTwoObj.value}`);
+    console.log(`numTwoObj.displayedValue: ${numTwoObj.displayedValue}`);
     if (numOneObj.value != 0) {
       numOne = numOneObj.value;
       if (numOneObj.hasPercent) {
         numOne /= 100 ** numOneObj.hasPercent;
       }
+      console.log("set final numOne");
     }
 
     if (numTwo === 0 || numTwo === "0") return;
@@ -260,6 +260,7 @@ function startCalculator() {
       if (numTwoObj.hasPercent) {
         numTwo /= 100 ** numTwoObj.hasPercent;
       }
+      console.log("set final numTwo");
     }
   }
 
@@ -336,8 +337,18 @@ function startCalculator() {
 
   function operateAndUpdateHistory() {
     setFinalOperands();
+    console.log(`numOne: ${numOne}, operator: ${operator}, numTwo: ${numTwo}`);
+    console.log(
+      `numOneObj.displayedValue: ${numOneObj.displayedValue} numTwoObj.displayedValue: ${numTwoObj.displayedValue}`,
+    );
     lastResult = operate(numOne, numTwo, operator);
+    console.log(
+      `${numOneObj.displayedValue || numOne} ${operator} ${numTwoObj.displayedValue}`,
+    );
     historyDisplayObj.updateDisplay();
+    realTimeDisplayObj.setText("numOne", lastResult);
+    // start a new operation with lastResult as numOne
+    setLastResultAsNumOne();
   }
 
   function resetLastResultAndNumTwo() {
@@ -357,7 +368,9 @@ function startCalculator() {
   function setLastResultAsNumOne() {
     numOne = lastResult;
     numOneObj.value = lastResult;
+    numOneObj.hasPercent = 0;
     numOneObj.displayedValue = lastResult;
+    console.log("set lastResult as numOne")
   }
 
   function allClearCalculator() {
@@ -403,11 +416,13 @@ function startCalculator() {
       if (numOneObj.value !== "0" || numOneObj.displayedValue === "0%") {
         switchToBackspace();
       }
+      console.log(`realtime numOne: ${numOne}`);
     } else {
       numTwoObj.define();
       if (numTwoObj.value) {
         realTimeDisplayObj.removeHidden("numTwo");
       }
+      console.log(`realtime numTwo: ${numTwo}`);
     }
   });
 
@@ -419,52 +434,41 @@ function startCalculator() {
 
     const btn = e.target;
     const btnText = btn.id;
-
-    // If lastResult exists
-    // Reset lastResult and numTwo and then Set operator to be btnText
-    if (lastResult) {
-      // numOne got set to be lastResult after operating
-      // if select operator without clicking digit button first after operating
-      // start a new operation with lastResult as numOne
-      // and reset the lastResult, numTwo
-      // and Reassign operator according to the clicked .operator
-      operator = btnText;
+    // numOne got set to be lastResult after operating
+    // if select operator without clicking digit button first after operating
+    // start a new operation with lastResult as numOne
+    // and reset the lastResult, numTwo
+    // and Reassign operator according to the clicked .operator
+    if (numTwoObj.value) {
+      if (lastResult) {
+        historyDisplayObj.clearAllDisplay();
+      } else {
+        // Auto operate if user enters extra operator when numTwo exists
+        console.log("operating triggered by extra operator:");
+        operateAndUpdateHistory();
+        if (isLastResultAnError) {
+          realTimeDisplayObj.clearAndHideDisplay();
+          return;
+        }
+        realTimeDisplayObj.addHidden("numTwo");
+      }
       resetLastResultAndNumTwo();
-      historyDisplayObj.clearAllDisplay();
       switchToBackspace();
-    } else if (!numTwoObj.value) {
-      // this case also explains why not to set "0" as numTwo's default value
-      // operator should be alterable before user enters numTwo even without backspace button
-      if (!operator) switchToBackspace();
-      operator = btnText;
+    }
+
+    // this case also explains why not to set "0" as numTwo's default value
+    if (!numTwoObj.value && !operator) switchToBackspace();
+    if (!operator) {
       console.log(`numOne: ${numOne}`);
       console.log(`numOneObj.value: ${numOneObj.value}`);
-    } else {
-      // Auto operate if user enters extra operator when numTwo exists
-      const nextOperator = btnText;
-      operateAndUpdateHistory();
-      console.log(
-        "triggered by extra operator:\n" + `${numOne} ${operator} ${numTwo}`,
-      );
-
-      if (isLastResultAnError) {
-        realTimeDisplayObj.clearAndHideDisplay();
-        realTimeDisplayObj.setText("numOne", "Error");
-        return;
-      } else {
-        // start a new operation with lastResult as numOne, nextOperator as operator
-        setLastResultAsNumOne();
-        operator = nextOperator;
-        // no history clearing
-        resetLastResultAndNumTwo();
-        // only hide numTwo
-        realTimeDisplayObj.addHidden("numTwo");
-        realTimeDisplayObj.setText("numOne", numOne);
-        switchToBackspace();
-      }
+      console.log(`numOneObj.displayedValue: ${numOneObj.displayedValue}`);
     }
+
+    // operator should be alterable before user enters numTwo even without backspace button
+    operator = btnText;
     realTimeDisplayObj.setText("operator", operator);
     realTimeDisplayObj.removeHidden("operator");
+    console.log(`set ${operator} as operator`);
   });
 
   // Let user manually trigger the operating
@@ -474,13 +478,9 @@ function startCalculator() {
     // and it starts to exist, then operator absolutely exists
     // if operator exists, then numOne absolutely exists
     if (!numTwoObj.value || isLastResultAnError) return;
+    console.log("operating triggered by user:");
     operateAndUpdateHistory();
-    console.log("triggered by user:\n" + `${numOne} ${operator} ${numTwo}`);
-    // no real-time display clearing
-    realTimeDisplayObj.hideDisplay();
-    realTimeDisplayObj.setText("numOne", lastResult);
-    // start a new operation with lastResult as numOne
-    setLastResultAsNumOne();
+    realTimeDisplayObj.clearAndHideDisplay();
     switchToAllClear();
   });
 
