@@ -7,6 +7,19 @@ function roundNum(num, decimalPlace) {
   return Math.round(num * 10 ** decimalPlace) / 10 ** decimalPlace;
 }
 
+function getALuckyPrimeBetweenZeroToNinetyNine() {
+  const luckyPrimeArr = [1, 3, 7, 9, 13, 15, 21, 25, 31, 33, 37, 43, 49, 51, 63, 67, 69, 73, 75, 79, 87, 93, 99];
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      let j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+  }
+
+  for (let i = 0; i < 1000000; i++) shuffle(luckyPrimeArr);
+  return luckyPrimeArr[0];
+}
+
 function startCalculator() {
   const operandsContainer = document.querySelector(
     "#outer-btns-container>div:first-child",
@@ -19,6 +32,7 @@ function startCalculator() {
   const negation = document.querySelector("#negation");
   const percent = document.querySelector("#percent");
   const backspace = operandsContainer.querySelector("#backspace");
+  const luck = document.querySelector("#luck");
 
   // Declare numOne, operator, numTwo and lastResult which is target output
   // that can determine whether to start a complete new operation and can be reused as numOne
@@ -114,8 +128,11 @@ function startCalculator() {
 
     this.define = function () {
       if (!this.value.includes(".") || btnText !== ".") {
-        // User can undo under some limit
-        if (btn === backspace) {
+        if (btn === luck) {
+          const luckyPrime = String(getALuckyPrimeBetweenZeroToNinetyNine());
+          this.value = luckyPrime;
+        } else if (btn === backspace) {
+          // User can undo under some limit
           if (this.displayedValue.at(-1) === ")") {
             this.displayedValue = this.displayedValue.slice(2, -1);
             this.value = this.value.slice(1);
