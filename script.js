@@ -153,7 +153,7 @@ function startCalculator() {
         } else {
           if (!this.hasPercent) {
             this.concatDigit();
-            if (this.value === "0" && !this.hasPercent) return;
+            if (this.value === "0") return;
             if (this.value === "add 0") this.value = "0";
           } else return;
         }
@@ -198,7 +198,7 @@ function startCalculator() {
       } else if (btnText === "0") {
         this.value = "add 0";
       } else {
-        this.value += btnText;
+        this.value = btnText;
       }
     } else numTwoObj.concatDigitBase();
   };
@@ -312,8 +312,6 @@ function startCalculator() {
           eTimes++;
         }
         output = roundedResult + `e${eTimes}`;
-      } else if (lengthOfInt === 1) {
-        output = roundNum(result, 9);
       } else if (lengthOfInt > 10) {
         // Round the result into an e notation
         output =
