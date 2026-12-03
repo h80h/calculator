@@ -16,7 +16,7 @@ function getALuckyPrimeBetweenZeroToNinetyNine() {
     }
   }
 
-  for (let i = 0; i < 1000000; i++) shuffle(luckyPrimeArr);
+  for (let i = 0; i < 10000; i++) shuffle(luckyPrimeArr);
   return luckyPrimeArr[0];
 }
 
@@ -42,8 +42,8 @@ function startCalculator() {
   let lastResult = "";
   // Disable all event handler if isLastResultAnError is true except allClear's click event listener
   let isLastResultAnError = false;
-  let btn;
-  let btnText;
+  let btn = {};
+  let btnText = "";
 
   function switchToAllClear() {
     backspace.parentNode.classList.add("hidden");
