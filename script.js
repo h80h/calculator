@@ -7,7 +7,7 @@ function roundNum(num, decimalPlace) {
   return Math.round(num * 10 ** decimalPlace) / 10 ** decimalPlace;
 }
 
-function getALuckyPrimeBetweenZeroToNinetyNine() {
+function getALuckyPrimeBetweenOneToOneHundred() {
   const luckyPrimeArr = [1, 3, 7, 9, 13, 15, 21, 25, 31, 33, 37, 43, 49, 51, 63, 67, 69, 73, 75, 79, 87, 93, 99];
   function shuffle(arr) {
     for (let i = arr.length - 1; i > 0; i--) {
@@ -25,7 +25,7 @@ function startCalculator() {
     "#outer-btns-container>div:first-child",
   );
   const operatorsContainer = document.querySelector("#operators-container");
-  const operateSign = document.querySelector("#operate");
+  const result = document.querySelector("#result");
   const realTimeDisplay = document.querySelector("#real-time");
   const historyDisplay = document.querySelector("#history");
   const allClear = document.querySelector("#all-clear");
@@ -67,7 +67,7 @@ function startCalculator() {
       this[part].textContent = content;
     };
 
-    this.clearDisplay = function () {
+    this.clear = function () {
       this.setText("operator", "");
       this.setText("numTwo", "");
     };
@@ -87,25 +87,25 @@ function startCalculator() {
     console.log(`add hidden to ${part}`);
   };
 
-  realTimeDisplayObj.hideDisplay = function () {
+  realTimeDisplayObj.hide = function () {
     this.addHidden("operator");
     this.addHidden("numTwo");
   };
 
-  realTimeDisplayObj.clearAndHideDisplay = function () {
-    this.clearDisplay();
-    this.hideDisplay();
+  realTimeDisplayObj.clearAndHide = function () {
+    this.clear();
+    this.hide();
   };
 
-  historyDisplayObj.updateDisplay = function () {
+  historyDisplayObj.update = function () {
     this.setText("numOne", numOneObj.displayedValue || numOne);
     this.setText("operator", operator);
     // numTwo must be edited before operating
     this.setText("numTwo", numTwoObj.displayedValue);
   };
 
-  historyDisplayObj.clearAllDisplay = function () {
-    this.clearDisplay();
+  historyDisplayObj.clearAll = function () {
+    this.clear();
     this.setText("numOne", "");
   };
 
@@ -129,7 +129,7 @@ function startCalculator() {
     this.define = function () {
       if (!this.value.includes(".") || btnText !== ".") {
         if (btn === luck) {
-          const luckyPrime = String(getALuckyPrimeBetweenZeroToNinetyNine());
+          const luckyPrime = String(getALuckyPrimeBetweenOneToOneHundred());
           this.value = luckyPrime;
         } else if (btn === backspace) {
           // User can undo under some limit
@@ -248,7 +248,7 @@ function startCalculator() {
       realTimeDisplayObj.setText("operator", "");
       realTimeDisplayObj.addHidden("operator");
       if (historyDisplayObj.numOne.textContent) {
-        historyDisplayObj.clearAllDisplay();
+        historyDisplayObj.clearAll();
       }
       if (numOneObj.value === "0" && numOneObj.value.length === 1) {
         switchToAllClear();
@@ -360,7 +360,7 @@ function startCalculator() {
     console.log(
       `${numOneObj.displayedValue || numOne} ${operator} ${numTwoObj.displayedValue}`,
     );
-    historyDisplayObj.updateDisplay();
+    historyDisplayObj.update();
     realTimeDisplayObj.setText("numOne", lastResult);
     // start a new operation with lastResult as numOne
     setLastResultAsNumOne();
@@ -377,7 +377,7 @@ function startCalculator() {
     numOne = "0";
     operator = "";
     resetLastResultAndNumTwo();
-    historyDisplayObj.clearAllDisplay();
+    historyDisplayObj.clearAll();
   }
 
   function setLastResultAsNumOne() {
@@ -393,7 +393,7 @@ function startCalculator() {
     isLastResultAnError = false;
     numOneObj.reset();
     numOneObj.value = "0";
-    realTimeDisplayObj.clearAndHideDisplay();
+    realTimeDisplayObj.clearAndHide();
     realTimeDisplayObj.setText("numOne", "0");
     console.log("All clear!");
   }
@@ -417,7 +417,7 @@ function startCalculator() {
     // if clicking digit buttons right after operating
     // start a new operation with all variables being reset
     // else if it's the negation button being clicked
-    // use lastResult as numOne which was set after clicking operateSign
+    // use lastResult as numOne which was set after clicking result
     // and reset other variables of operation and clear history
     if (lastResult) {
       if (btn !== negation && btn !== percent) allClearCalculator();
@@ -442,13 +442,13 @@ function startCalculator() {
   });
 
   // Let user choose operator for new operation of which numOne may be entered by user
-  // or may be lastResult of operating triggered by pressing operateSign
+  // or may be lastResult of operating triggered by pressing result
   // or may be lastResult of operating triggered by entering an extra operator to an operation
   operatorsContainer.addEventListener("click", (e) => {
     if (e.target.classList[0] !== "operator" || isLastResultAnError) return;
 
     const btn = e.target;
-    const btnText = btn.id;
+    const btnId = btn.id;
     // numOne got set to be lastResult after operating
     // if select operator without clicking digit button first after operating
     // start a new operation with lastResult as numOne
@@ -456,13 +456,13 @@ function startCalculator() {
     // and Reassign operator according to the clicked .operator
     if (numTwoObj.value) {
       if (lastResult) {
-        historyDisplayObj.clearAllDisplay();
+        historyDisplayObj.clearAll();
       } else {
         // Auto operate if user enters extra operator when numTwo exists
         console.log("operating triggered by extra operator:");
         operateAndUpdateHistory();
         if (isLastResultAnError) {
-          realTimeDisplayObj.clearAndHideDisplay();
+          realTimeDisplayObj.clearAndHide();
           return;
         }
         realTimeDisplayObj.addHidden("numTwo");
@@ -480,14 +480,14 @@ function startCalculator() {
     }
 
     // operator should be alterable before user enters numTwo even without backspace button
-    operator = btnText;
+    operator = btnId;
     realTimeDisplayObj.setText("operator", operator);
     realTimeDisplayObj.removeHidden("operator");
     console.log(`set ${operator} as operator`);
   });
 
   // Let user manually trigger the operating
-  operateSign.addEventListener("click", () => {
+  result.addEventListener("click", () => {
     // the calculator only operates when numOne, numTwo and operator all exist
     // if numTwo is set to be some value according to which digit button got pressed
     // and it starts to exist, then operator absolutely exists
@@ -495,7 +495,7 @@ function startCalculator() {
     if (!numTwoObj.value || isLastResultAnError) return;
     console.log("operating triggered by user:");
     operateAndUpdateHistory();
-    realTimeDisplayObj.clearAndHideDisplay();
+    realTimeDisplayObj.clearAndHide();
     switchToAllClear();
   });
 
